@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const connectDB = require('./config/db');
 const userRoutes = require('./routes/userRoutes');
 const authRoutes = require('./routes/authRoutes');
+const courtRoutes = require('./routes/courtRoutes');
 
 
 const app = express();
@@ -27,6 +28,8 @@ app.get('/', (req, res) => {
 app.use('/api/users', userRoutes);
 // Authentication Routes
 app.use('/api/auth', authRoutes);
+// Court Routes
+app.use('/api/courts', courtRoutes);
 
 // Error Handling Middleware (will be more robust later)
 app.use((err, req, res, next) => {
