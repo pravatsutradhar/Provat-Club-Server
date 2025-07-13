@@ -11,6 +11,8 @@ const userRoutes = require('./routes/userRoutes');
 const authRoutes = require('./routes/authRoutes');
 const courtRoutes = require('./routes/courtRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const couponRoutes = require('./routes/couponRoutes'); // New import
+const paymentRoutes = require('./routes/paymentRoutes'); // New import
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -33,6 +35,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/courts', courtRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/coupons', couponRoutes); // Mount coupon routes
+app.use('/api/payments', paymentRoutes); // Mount payment routes
 
 // Centralized Error Handling Middleware
 app.use((err, req, res, next) => {
