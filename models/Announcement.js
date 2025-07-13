@@ -12,7 +12,7 @@ const announcementSchema = new mongoose.Schema({
         required: [true, 'Announcement content is required'],
         maxlength: [1000, 'Content cannot be more than 1000 characters']
     },
-    author: { // Reference to the admin who created the announcement
+    author: {
         type: mongoose.Schema.ObjectId,
         ref: 'User',
         required: true
@@ -21,12 +21,12 @@ const announcementSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     },
-    isActive: { // Can be used to toggle visibility
+    isActive: {
         type: Boolean,
         default: true
     }
 }, {
-    timestamps: true // Adds createdAt and updatedAt
+    timestamps: true
 });
 
 module.exports = mongoose.model('Announcement', announcementSchema);

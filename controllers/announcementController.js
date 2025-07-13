@@ -1,13 +1,10 @@
 const Announcement = require('../models/Announcement');
 
-// @desc    Get all active announcements
-// @route   GET /api/announcements
-// @access  Public (for all users on dashboards)
 exports.getAnnouncements = async (req, res) => {
     try {
         const announcements = await Announcement.find({ isActive: true })
-            .populate('author', 'name email') // Show who published it
-            .sort({ publishedDate: -1 }); // Latest first
+            .populate('author', 'name email')
+            .sort({ publishedDate: -1 });
 
         res.status(200).json({ success: true, count: announcements.length, data: announcements });
     } catch (error) {
@@ -16,11 +13,6 @@ exports.getAnnouncements = async (req, res) => {
     }
 };
 
-// --- Admin functions for Announcements ---
-
-// @desc    Get all announcements (including inactive, for admin panel)
-// @route   GET /api/announcements/admin
-// @access  Private (Admin)
 exports.getAllAnnouncementsAdmin = async (req, res) => {
     try {
         const announcements = await Announcement.find()
@@ -34,19 +26,16 @@ exports.getAllAnnouncementsAdmin = async (req, res) => {
     }
 };
 
-// @desc    Create a new announcement
-// @route   POST /api/announcements
-// @access  Private (Admin)
 exports.createAnnouncement = async (req, res) => {
     const { title, content, isActive } = req.body;
-    const author = req.user.id; // Admin's ID from auth middleware
+    const author = req.user.id;
 
     try {
         const announcement = await Announcement.create({
             title,
             content,
             author,
-            isActive: isActive !== undefined ? isActive : true // Default to true
+            isActive: isActive !== undefined ? isActive : true
         });
 
         res.status(201).json({ success: true, message: 'Announcement created successfully.', data: announcement });
@@ -60,14 +49,11 @@ exports.createAnnouncement = async (req, res) => {
     }
 };
 
-// @desc    Update an announcement
-// @route   PUT /api/announcements/:id
-// @access  Private (Admin)
 exports.updateAnnouncement = async (req, res) => {
     try {
         const announcement = await Announcement.findByIdAndUpdate(req.params.id, req.body, {
-            new: true, // Return updated document
-            runValidators: true // Run schema validators
+            new: true,
+            runValidators: true
         });
 
         if (!announcement) {
@@ -85,9 +71,6 @@ exports.updateAnnouncement = async (req, res) => {
     }
 };
 
-// @desc    Delete an announcement
-// @route   DELETE /api/announcements/:id
-// @access  Private (Admin)
 exports.deleteAnnouncement = async (req, res) => {
     try {
         const announcement = await Announcement.findById(req.params.id);

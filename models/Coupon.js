@@ -22,12 +22,12 @@ const couponSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
-    usageLimit: { // Optional: how many times this coupon can be used overall
+    usageLimit: {
         type: Number,
         min: [0, 'Usage limit cannot be negative'],
         default: null // Null means no limit
     },
-    usedCount: { // Tracks how many times it has been used
+    usedCount: {
         type: Number,
         default: 0
     }

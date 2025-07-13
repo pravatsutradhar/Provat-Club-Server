@@ -1,8 +1,5 @@
 const Coupon = require('../models/Coupon');
 
-// @desc    Validate a coupon code
-// @route   GET /api/coupons/validate/:code
-// @access  Public (or Private if coupons are user-specific)
 exports.validateCoupon = async (req, res) => {
     const { code } = req.params;
 
@@ -44,11 +41,6 @@ exports.validateCoupon = async (req, res) => {
     }
 };
 
-// --- Admin functions for Coupons (future implementation) ---
-
-// @desc    Get all coupons
-// @route   GET /api/coupons
-// @access  Private (Admin)
 exports.getCoupons = async (req, res) => {
     try {
         const coupons = await Coupon.find().sort({ createdAt: -1 });
@@ -59,16 +51,13 @@ exports.getCoupons = async (req, res) => {
     }
 };
 
-// @desc    Add a new coupon
-// @route   POST /api/coupons
-// @access  Private (Admin)
 exports.addCoupon = async (req, res) => {
     try {
         const newCoupon = await Coupon.create(req.body);
         res.status(201).json({ success: true, message: 'Coupon added successfully', data: newCoupon });
     } catch (error) {
         console.error('Error adding coupon:', error.message);
-        if (error.code === 11000) { // Duplicate key error
+        if (error.code === 11000) {
             return res.status(400).json({ success: false, message: 'A coupon with this code already exists.' });
         }
         if (error.name === 'ValidationError') {
@@ -79,9 +68,6 @@ exports.addCoupon = async (req, res) => {
     }
 };
 
-// @desc    Update a coupon
-// @route   PUT /api/coupons/:id
-// @access  Private (Admin)
 exports.updateCoupon = async (req, res) => {
     try {
         const coupon = await Coupon.findByIdAndUpdate(req.params.id, req.body, {
@@ -102,9 +88,6 @@ exports.updateCoupon = async (req, res) => {
     }
 };
 
-// @desc    Delete a coupon
-// @route   DELETE /api/coupons/:id
-// @access  Private (Admin)
 exports.deleteCoupon = async (req, res) => {
     try {
         const coupon = await Coupon.findById(req.params.id);

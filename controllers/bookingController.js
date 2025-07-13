@@ -1,18 +1,13 @@
 const Booking = require('../models/Booking');
 const Court = require('../models/Court');
 const User = require('../models/User');
-const Payment = require('../models/Payment'); // Import Payment model
-// No changes to isValidTimeSlot or createBooking (keeping previous state)
+const Payment = require('../models/Payment');
 
-// Helper function to validate time slots (keep from previous step)
 const isValidTimeSlot = (slot) => {
     const timeSlotRegex = /^(0[1-9]|1[0-2]):[0-5][0-9]\s(AM|PM)\s-\s(0[1-9]|1[0-2]):[0-5][0-9]\s(AM|PM)$/;
     return typeof slot === 'string' && timeSlotRegex.test(slot);
 };
 
-// @desc    Create a new booking (kept from previous step)
-// @route   POST /api/bookings
-// @access  Private (User)
 exports.createBooking = async (req, res) => {
     const { courtId, selectedSlots, bookingDate } = req.body;
     const userId = req.user.id;
@@ -20,6 +15,7 @@ exports.createBooking = async (req, res) => {
     if (!courtId || !selectedSlots || selectedSlots.length === 0 || !bookingDate) {
         return res.status(400).json({ success: false, message: 'Please provide court, slots, and date.' });
     }
+
     if (!Array.isArray(selectedSlots) || !selectedSlots.every(isValidTimeSlot)) {
         return res.status(400).json({ success: false, message: 'Invalid session slots format. Please use HH:MM AM/PM - HH:MM AM/PM.' });
     }
@@ -34,13 +30,19 @@ exports.createBooking = async (req, res) => {
         if (isNaN(parsedBookingDate.getTime())) {
             return res.status(400).json({ success: false, message: 'Invalid booking date format.' });
         }
-        parsedBookingDate.setUTCHours(0, 0, 0, 0);
+        // Normalize booking date to start of day for comparison to avoid time zone issues
+        // This makes sure bookings for the same date are recognized regardless of exact time or client timezone differences
+        const startOfDay = new Date(parsedBookingDate);
+        startOfDay.setUTCHours(0, 0, 0, 0); // Set to UTC midnight for consistent comparison
+
+        const endOfDay = new Date(startOfDay);
+        endOfDay.setUTCDate(startOfDay.getUTCDate() + 1); // Get start of next day
 
         const existingBookings = await Booking.find({
             court: courtId,
             bookingDate: {
-                $gte: parsedBookingDate,
-                $lt: new Date(parsedBookingDate.getTime() + 24 * 60 * 60 * 1000)
+                $gte: startOfDay,
+                $lt: endOfDay
             },
             status: { $in: ['pending', 'approved', 'confirmed'] }
         });
@@ -67,7 +69,7 @@ exports.createBooking = async (req, res) => {
             user: userId,
             court: courtId,
             selectedSlots,
-            bookingDate: parsedBookingDate,
+            bookingDate: startOfDay, // Store the normalized date
             pricePerSessionAtBooking: court.pricePerSession,
             totalPrice: selectedSlots.length * court.pricePerSession,
             status: 'pending',
@@ -90,9 +92,6 @@ exports.createBooking = async (req, res) => {
     }
 };
 
-// @desc    Get bookings for authenticated user (keep from previous step)
-// @route   GET /api/bookings/my
-// @access  Private (User/Member)
 exports.getMyBookings = async (req, res) => {
     try {
         const bookings = await Booking.find({ user: req.user.id })
@@ -110,9 +109,6 @@ exports.getMyBookings = async (req, res) => {
     }
 };
 
-// @desc    Cancel a booking (keep from previous step)
-// @route   PUT /api/bookings/:id/cancel
-// @access  Private (User/Member)
 exports.cancelBooking = async (req, res) => {
     try {
         const booking = await Booking.findById(req.params.id);
@@ -138,19 +134,15 @@ exports.cancelBooking = async (req, res) => {
     }
 };
 
-
-// NEW: @desc Get approved bookings for authenticated member
-// @route GET /api/bookings/my/approved
-// @access Private (Member)
 exports.getMyApprovedBookings = async (req, res) => {
     try {
         const approvedBookings = await Booking.find({
             user: req.user.id,
             status: 'approved',
-            paymentStatus: 'pending' // Only show those not yet paid
+            paymentStatus: 'pending'
         })
         .populate('court', 'name type pricePerSession')
-        .sort({ bookingDate: 1, createdAt: 1 }); // Sort by booking date then creation date
+        .sort({ bookingDate: 1, createdAt: 1 });
 
         res.status(200).json({
             success: true,
@@ -163,10 +155,6 @@ exports.getMyApprovedBookings = async (req, res) => {
     }
 };
 
-
-// NEW: @desc Get confirmed bookings for authenticated member
-// @route GET /api/bookings/my/confirmed
-// @access Private (Member)
 exports.getMyConfirmedBookings = async (req, res) => {
     try {
         const confirmedBookings = await Booking.find({
@@ -175,7 +163,7 @@ exports.getMyConfirmedBookings = async (req, res) => {
             paymentStatus: 'paid'
         })
         .populate('court', 'name type pricePerSession')
-        .sort({ bookingDate: -1, createdAt: -1 }); // Latest confirmed first
+        .sort({ bookingDate: -1, createdAt: -1 });
 
         res.status(200).json({
             success: true,
@@ -188,15 +176,12 @@ exports.getMyConfirmedBookings = async (req, res) => {
     }
 };
 
-// NEW: @desc Mark a booking as paid and confirmed
-// @route PUT /api/bookings/:id/pay-confirm
-// @access Private (Member) - Called after payment gateway success
 exports.updateBookingToPaidAndConfirmed = async (req, res) => {
-    const { paymentId, transactionId, paymentMethod } = req.body; // Payment data from frontend/gateway
+    const { paymentId, transactionId, paymentMethod, couponCode } = req.body;
+    const userId = req.user.id;
 
-    // Basic validation
-    if (!paymentId || !transactionId || !paymentMethod) {
-        return res.status(400).json({ success: false, message: 'Payment details are missing.' });
+    if (!paymentId || !transactionId || !paymentMethod) { // 'paymentId' doesn't seem to be used; transactionId is key.
+        return res.status(400).json({ success: false, message: 'Transaction ID and payment method are required.' });
     }
 
     try {
@@ -206,54 +191,40 @@ exports.updateBookingToPaidAndConfirmed = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Booking not found.' });
         }
 
-        // Ensure booking belongs to the authenticated user OR user is admin
-        if (booking.user.toString() !== req.user.id && req.user.role !== 'admin') {
+        if (booking.user.toString() !== userId && req.user.role !== 'admin') {
             return res.status(403).json({ success: false, message: 'Not authorized to confirm payment for this booking.' });
         }
 
-        // Only allow payment confirmation for approved bookings that are not yet paid/confirmed
         if (booking.status !== 'approved' || booking.paymentStatus === 'paid') {
             return res.status(400).json({ success: false, message: 'Booking is not in a state to be paid (must be approved and pending payment).' });
         }
 
-        // Update booking status
+        // Logic for coupon (moved to paymentController createPayment for better separation)
+        // This controller only updates booking status. PaymentController handles payment record and coupon logic.
+
         booking.status = 'confirmed';
         booking.paymentStatus = 'paid';
         await booking.save();
 
-        // Create a payment record (linking to the booking)
-        const payment = await Payment.create({
-            user: req.user.id,
-            booking: booking._id,
-            amount: booking.totalPrice, // Original total price from booking
-            finalAmount: booking.totalPrice, // Assuming no further discounts at this stage
-            transactionId,
-            paymentMethod
-            // couponUsed and discountAmount would be set if applicable during payment processing
-        });
-
         res.status(200).json({
             success: true,
-            message: 'Booking confirmed and payment recorded successfully!',
-            booking: booking,
-            payment: payment
+            message: 'Booking status updated to paid and confirmed.', // Payment record creation handled separately
+            booking: booking
         });
 
     } catch (error) {
         console.error('Error confirming payment for booking:', error.message);
-        // Handle potential unique constraint violation for transactionId if it's already used
-        if (error.code === 11000) { // MongoDB duplicate key error
+        if (error.code === 11000) {
             return res.status(400).json({ success: false, message: 'Transaction ID already used. Please use a unique one.' });
+        }
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map(val => val.message);
+            return res.status(400).json({ success: false, message: messages.join(', ') });
         }
         res.status(500).json({ success: false, message: 'Server error confirming payment.' });
     }
 };
 
-
-// Admin functions (kept from previous step, minor message improvements)
-// @desc    Get all booking requests (for admin approval)
-// @route   GET /api/bookings/admin/requests
-// @access  Private (Admin)
 exports.getBookingRequests = async (req, res) => {
     try {
         const bookingRequests = await Booking.find({ status: { $in: ['pending', 'approved'] } })
@@ -268,9 +239,6 @@ exports.getBookingRequests = async (req, res) => {
     }
 };
 
-// @desc    Approve/Reject a booking
-// @route   PUT /api/bookings/admin/status/:id
-// @access  Private (Admin)
 exports.updateBookingStatus = async (req, res) => {
     const { status } = req.body;
 
@@ -291,11 +259,11 @@ exports.updateBookingStatus = async (req, res) => {
 
         if (status === 'approved' && booking.user) {
             const user = await User.findById(booking.user);
-            if (user && user.role === 'user') { // Only promote if currently a 'user'
+            if (user && user.role === 'user') {
                 user.role = 'member';
                 user.memberSince = new Date();
                 await user.save();
-                res.status(200).json({ success: true, message: `User ${user.email} promoted to member.`}); // Optional log/toast
+                // No explicit response needed here, primary response is about booking status
             }
         }
 
@@ -310,9 +278,6 @@ exports.updateBookingStatus = async (req, res) => {
     }
 };
 
-// @desc    Get all confirmed bookings (for admin)
-// @route   GET /api/bookings/admin/confirmed
-// @access  Private (Admin)
 exports.getConfirmedBookings = async (req, res) => {
     try {
         const confirmedBookings = await Booking.find({ status: 'confirmed', paymentStatus: 'paid' })

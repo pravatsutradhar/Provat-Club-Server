@@ -1,11 +1,8 @@
 const Court = require('../models/Court');
 
-// @desc    Get all courts with pagination
-// @route   GET /api/courts
-// @access  Public
 exports.getCourts = async (req, res) => {
     try {
-        const page = parseInt(req.query.page, 10) || 1; // Parse integer with radix 10
+        const page = parseInt(req.query.page, 10) || 1;
         const limit = parseInt(req.query.limit, 10) || 6;
 
         const startIndex = (page - 1) * limit;
@@ -15,9 +12,8 @@ exports.getCourts = async (req, res) => {
         const courts = await Court.find()
             .skip(startIndex)
             .limit(limit)
-            .sort({ name: 1 }); // Sort by name ascending
+            .sort({ name: 1 });
 
-        // Pagination result
         const pagination = {};
 
         if (endIndex < totalCourts) {
@@ -47,11 +43,6 @@ exports.getCourts = async (req, res) => {
     }
 };
 
-// --- Admin functions (future implementation) ---
-
-// @desc    Add a new court
-// @route   POST /api/courts
-// @access  Private (Admin)
 exports.addCourt = async (req, res) => {
     try {
         const newCourt = await Court.create(req.body);
@@ -66,14 +57,11 @@ exports.addCourt = async (req, res) => {
     }
 };
 
-// @desc    Update a court
-// @route   PUT /api/courts/:id
-// @access  Private (Admin)
 exports.updateCourt = async (req, res) => {
     try {
         const court = await Court.findByIdAndUpdate(req.params.id, req.body, {
-            new: true, // Return the updated document
-            runValidators: true // Run schema validators
+            new: true,
+            runValidators: true
         });
 
         if (!court) {
@@ -91,9 +79,6 @@ exports.updateCourt = async (req, res) => {
     }
 };
 
-// @desc    Delete a court
-// @route   DELETE /api/courts/:id
-// @access  Private (Admin)
 exports.deleteCourt = async (req, res) => {
     try {
         const court = await Court.findById(req.params.id);
@@ -102,7 +87,7 @@ exports.deleteCourt = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Court not found' });
         }
 
-        await court.deleteOne(); // Use deleteOne() on the document instance
+        await court.deleteOne();
         res.status(200).json({ success: true, message: 'Court deleted successfully', data: {} });
     } catch (error) {
         console.error('Error deleting court:', error.message);

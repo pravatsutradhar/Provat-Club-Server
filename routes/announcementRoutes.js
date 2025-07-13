@@ -7,7 +7,7 @@ const router = express.Router();
 // Public route for all users/dashboards to see active announcements
 router.route('/').get(getAnnouncements);
 
-// Admin-specific routes for managing all announcements
+// Admin-specific routes for managing all announcements (protected)
 router.route('/admin')
     .get(protect, authorizeRoles('admin'), getAllAnnouncementsAdmin)
     .post(protect, authorizeRoles('admin'), createAnnouncement);

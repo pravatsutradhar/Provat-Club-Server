@@ -4,7 +4,7 @@ const { protect, authorizeRoles } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.route('/validate/:code').get(validateCoupon); // Public or private based on app logic
+router.route('/validate/:code').get(validateCoupon); // Public
 
 // Admin routes for managing coupons
 router.route('/')

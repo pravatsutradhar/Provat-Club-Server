@@ -3,9 +3,6 @@ const Court = require('../models/Court');
 const Booking = require('../models/Booking');
 const Payment = require('../models/Payment');
 
-// @desc    Get dashboard summary statistics for admin
-// @route   GET /api/admin/stats
-// @access  Private (Admin)
 exports.getDashboardStats = async (req, res) => {
     try {
         const totalUsers = await User.countDocuments();
@@ -17,9 +14,11 @@ exports.getDashboardStats = async (req, res) => {
         const approvedBookings = await Booking.countDocuments({ status: 'approved', paymentStatus: 'pending' });
         const confirmedBookings = await Booking.countDocuments({ status: 'confirmed', paymentStatus: 'paid' });
         const totalPayments = await Payment.countDocuments();
-        const totalRevenue = await Payment.aggregate([
+        const totalRevenueResult = await Payment.aggregate([
             { $group: { _id: null, total: { $sum: '$finalAmount' } } }
         ]);
+
+        const totalRevenue = totalRevenueResult.length > 0 ? totalRevenueResult[0].total : 0;
 
         res.status(200).json({
             success: true,
@@ -33,7 +32,7 @@ exports.getDashboardStats = async (req, res) => {
                 approvedBookings,
                 confirmedBookings,
                 totalPayments,
-                totalRevenue: totalRevenue.length > 0 ? totalRevenue[0].total : 0
+                totalRevenue
             }
         });
     } catch (error) {

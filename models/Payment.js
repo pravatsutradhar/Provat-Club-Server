@@ -36,16 +36,16 @@ const paymentSchema = new mongoose.Schema({
     },
     transactionId: { // ID from the payment gateway
         type: String,
-        unique: true, // Assuming transaction IDs are unique
+        unique: true, // Assuming transaction IDs are unique per payment (not globally necessarily, but fine for this scope)
         required: [true, 'Transaction ID is required']
     },
     paymentMethod: {
         type: String,
-        enum: ['Credit Card', 'Debit Card', 'Mobile Banking', 'Bank Transfer', 'Other'], // Example methods
+        enum: ['Credit Card', 'Debit Card', 'Mobile Banking', 'Bank Transfer', 'Other'],
         required: [true, 'Payment method is required']
     }
 }, {
-    timestamps: true // Adds createdAt and updatedAt
+    timestamps: true
 });
 
 module.exports = mongoose.model('Payment', paymentSchema);

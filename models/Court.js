@@ -11,19 +11,19 @@ const courtSchema = new mongoose.Schema({
     type: {
         type: String,
         required: [true, 'Please add a court type (e.g., Tennis, Badminton, Squash)'],
-        enum: ['Tennis', 'Badminton', 'Squash', 'Basketball', 'Volleyball', 'Table Tennis', 'Padel'], // Added 'Padel' as a common court type example
+        enum: ['Tennis', 'Badminton', 'Squash', 'Basketball', 'Volleyball', 'Table Tennis', 'Padel'],
         trim: true
     },
     image: {
-        type: String, // URL to court image
-        default: 'https://via.placeholder.com/600x400/0000FF/FFFFFF?text=Court+Image' // Improved placeholder image
+        type: String,
+        default: 'https://res.cloudinary.com/dvf40dnhv/image/upload/v1720815147/court-placeholder-removebg-preview_ayw56l.png' // Updated default court image placeholder
     },
     pricePerSession: {
         type: Number,
         required: [true, 'Please add a price per session'],
         min: [0, 'Price cannot be negative']
     },
-    capacity: { // Max players or groups per session
+    capacity: {
         type: Number,
         default: 1,
         min: [1, 'Capacity must be at least 1']

@@ -1,10 +1,11 @@
 const express = require('express');
-const { getUsers, getUserProfile } = require('../controllers/userController');
-const { protect } = require('../middleware/authMiddleware'); // Import protect middleware
+const { getUsers, getUserProfile, deleteUser } = require('../controllers/userController'); // Import deleteUser
+const { protect, authorizeRoles } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.route('/').get(getUsers); // Public (for now, will be admin only later)
-router.route('/profile').get(protect, getUserProfile); // Protected route for user's own profile
+router.route('/').get(protect, authorizeRoles('admin'), getUsers); // Protected: Only admins can get all users
+router.route('/profile').get(protect, getUserProfile);
+router.route('/:id').delete(protect, authorizeRoles('admin'), deleteUser); // New: Delete user by ID, protected for admin
 
 module.exports = router;

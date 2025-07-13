@@ -12,7 +12,7 @@ const bookingSchema = new mongoose.Schema({
         required: true
     },
     selectedSlots: {
-        type: [String], // Array of time strings, e.g., ["09:00 AM - 10:00 AM"]
+        type: [String],
         required: [true, 'Please select at least one session slot']
     },
     bookingDate: {
@@ -34,7 +34,7 @@ const bookingSchema = new mongoose.Schema({
         enum: ['pending', 'paid'],
         default: 'pending'
     },
-    pricePerSessionAtBooking: { // Store price at time of booking for historical accuracy
+    pricePerSessionAtBooking: {
         type: Number,
         required: true
     }
@@ -44,9 +44,14 @@ const bookingSchema = new mongoose.Schema({
 
 // Pre-save hook to ensure totalPrice is calculated
 bookingSchema.pre('save', function(next) {
-    // Only recalculate if selectedSlots or pricePerSessionAtBooking are modified
-    // or if it's a new document (isNew) and totalPrice is not set
-    if (this.isModified('selectedSlots') || this.isModified('pricePerSessionAtBooking') || (this.isNew && this.totalPrice === 0)) {
+    if (this.isModified('selectedSlots') || this.isModified('pricePerSessionAtBooking') || this.isNew) {
+        // Ensure pricePerSessionAtBooking is available for calculation
+        if (this.pricePerSessionAtBooking === undefined || this.pricePerSessionAtBooking === null) {
+            // This case should ideally be caught by validation or earlier logic,
+            // but as a fallback, prevent calculation if price is missing.
+            // If `pricePerSessionAtBooking` is explicitly required, it will fail validation if not set.
+            return next();
+        }
         this.totalPrice = this.selectedSlots.length * this.pricePerSessionAtBooking;
     }
     next();
