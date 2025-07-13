@@ -12,7 +12,7 @@ const bookingSchema = new mongoose.Schema({
         required: true
     },
     selectedSlots: {
-        type: [String], // Array of time strings, e.g., ["09:00 AM - 10:00 AM", "10:00 AM - 11:00 AM"]
+        type: [String], // Array of time strings, e.g., ["09:00 AM - 10:00 AM"]
         required: [true, 'Please select at least one session slot']
     },
     bookingDate: {
@@ -34,22 +34,19 @@ const bookingSchema = new mongoose.Schema({
         enum: ['pending', 'paid'],
         default: 'pending'
     },
-    // We can add a field to store court's price at the time of booking
-    // This helps if court price changes in future, booked price is retained
-    pricePerSessionAtBooking: {
+    pricePerSessionAtBooking: { // Store price at time of booking for historical accuracy
         type: Number,
         required: true
-    },
-    // Adding duration per slot (e.g., 60 minutes) to easily calculate total price
-    // Or we assume pricePerSession is for a fixed slot duration
+    }
 }, {
-    timestamps: true // Adds createdAt and updatedAt timestamps
+    timestamps: true
 });
 
-// Middleware to calculate total price before saving
+// Pre-save hook to ensure totalPrice is calculated
 bookingSchema.pre('save', function(next) {
-    if (this.isModified('selectedSlots') || this.isModified('pricePerSessionAtBooking')) {
-        // Assuming each selected slot is equivalent to one session
+    // Only recalculate if selectedSlots or pricePerSessionAtBooking are modified
+    // or if it's a new document (isNew) and totalPrice is not set
+    if (this.isModified('selectedSlots') || this.isModified('pricePerSessionAtBooking') || (this.isNew && this.totalPrice === 0)) {
         this.totalPrice = this.selectedSlots.length * this.pricePerSessionAtBooking;
     }
     next();

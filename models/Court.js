@@ -11,23 +11,21 @@ const courtSchema = new mongoose.Schema({
     type: {
         type: String,
         required: [true, 'Please add a court type (e.g., Tennis, Badminton, Squash)'],
-        enum: ['Tennis', 'Badminton', 'Squash', 'Basketball', 'Volleyball', 'Table Tennis'], // Example types
+        enum: ['Tennis', 'Badminton', 'Squash', 'Basketball', 'Volleyball', 'Table Tennis', 'Padel'], // Added 'Padel' as a common court type example
         trim: true
     },
     image: {
         type: String, // URL to court image
-        default: 'https://cdn.pixabay.com/photo/2017/02/12/14/00/justice-2060093_1280.jpg' // Placeholder image
+        default: 'https://via.placeholder.com/600x400/0000FF/FFFFFF?text=Court+Image' // Improved placeholder image
     },
     pricePerSession: {
         type: Number,
         required: [true, 'Please add a price per session'],
         min: [0, 'Price cannot be negative']
     },
-    // We'll manage available slots more dynamically with Booking model later.
-    // For now, this could represent general operating hours or capacity.
-    capacity: {
+    capacity: { // Max players or groups per session
         type: Number,
-        default: 1, // Number of people or groups the court can accommodate per session
+        default: 1,
         min: [1, 'Capacity must be at least 1']
     },
     description: {
@@ -36,7 +34,7 @@ const courtSchema = new mongoose.Schema({
         default: 'A well-maintained court for your favorite sport.'
     }
 }, {
-    timestamps: true // Adds createdAt and updatedAt timestamps
+    timestamps: true
 });
 
 module.exports = mongoose.model('Court', courtSchema);

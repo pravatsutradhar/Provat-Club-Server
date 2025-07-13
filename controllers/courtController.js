@@ -5,8 +5,8 @@ const Court = require('../models/Court');
 // @access  Public
 exports.getCourts = async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 6; // Default to 6 items per page for cards
+        const page = parseInt(req.query.page, 10) || 1; // Parse integer with radix 10
+        const limit = parseInt(req.query.limit, 10) || 6;
 
         const startIndex = (page - 1) * limit;
         const endIndex = page * limit;
@@ -42,8 +42,8 @@ exports.getCourts = async (req, res) => {
             data: courts
         });
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: 'Server Error', error: error.message });
+        console.error('Error fetching courts:', error.message);
+        res.status(500).json({ success: false, message: 'Server error fetching courts.', error: error.message });
     }
 };
 
@@ -53,22 +53,59 @@ exports.getCourts = async (req, res) => {
 // @route   POST /api/courts
 // @access  Private (Admin)
 exports.addCourt = async (req, res) => {
-    // ... logic for adding a court ...
-    res.status(501).json({ success: false, message: 'Add court not implemented yet' });
+    try {
+        const newCourt = await Court.create(req.body);
+        res.status(201).json({ success: true, message: 'Court added successfully', data: newCourt });
+    } catch (error) {
+        console.error('Error adding court:', error.message);
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map(val => val.message);
+            return res.status(400).json({ success: false, message: messages.join(', ') });
+        }
+        res.status(500).json({ success: false, message: 'Server error adding court.', error: error.message });
+    }
 };
 
 // @desc    Update a court
 // @route   PUT /api/courts/:id
 // @access  Private (Admin)
 exports.updateCourt = async (req, res) => {
-    // ... logic for updating a court ...
-    res.status(501).json({ success: false, message: 'Update court not implemented yet' });
+    try {
+        const court = await Court.findByIdAndUpdate(req.params.id, req.body, {
+            new: true, // Return the updated document
+            runValidators: true // Run schema validators
+        });
+
+        if (!court) {
+            return res.status(404).json({ success: false, message: 'Court not found' });
+        }
+
+        res.status(200).json({ success: true, message: 'Court updated successfully', data: court });
+    } catch (error) {
+        console.error('Error updating court:', error.message);
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map(val => val.message);
+            return res.status(400).json({ success: false, message: messages.join(', ') });
+        }
+        res.status(500).json({ success: false, message: 'Server error updating court.', error: error.message });
+    }
 };
 
 // @desc    Delete a court
 // @route   DELETE /api/courts/:id
 // @access  Private (Admin)
 exports.deleteCourt = async (req, res) => {
-    // ... logic for deleting a court ...
-    res.status(501).json({ success: false, message: 'Delete court not implemented yet' });
+    try {
+        const court = await Court.findById(req.params.id);
+
+        if (!court) {
+            return res.status(404).json({ success: false, message: 'Court not found' });
+        }
+
+        await court.deleteOne(); // Use deleteOne() on the document instance
+        res.status(200).json({ success: true, message: 'Court deleted successfully', data: {} });
+    } catch (error) {
+        console.error('Error deleting court:', error.message);
+        res.status(500).json({ success: false, message: 'Server error deleting court.', error: error.message });
+    }
 };
