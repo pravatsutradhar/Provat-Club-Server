@@ -176,54 +176,12 @@ exports.getMyConfirmedBookings = async (req, res) => {
     }
 };
 
+// The following function is deprecated and should not be used. Payment status updates are handled in paymentController.js only.
+/*
 exports.updateBookingToPaidAndConfirmed = async (req, res) => {
-    const { paymentId, transactionId, paymentMethod, couponCode } = req.body;
-    const userId = req.user.id;
-
-    if (!paymentId || !transactionId || !paymentMethod) { // 'paymentId' doesn't seem to be used; transactionId is key.
-        return res.status(400).json({ success: false, message: 'Transaction ID and payment method are required.' });
-    }
-
-    try {
-        const booking = await Booking.findById(req.params.id);
-
-        if (!booking) {
-            return res.status(404).json({ success: false, message: 'Booking not found.' });
-        }
-
-        if (booking.user.toString() !== userId && req.user.role !== 'admin') {
-            return res.status(403).json({ success: false, message: 'Not authorized to confirm payment for this booking.' });
-        }
-
-        if (booking.status !== 'approved' || booking.paymentStatus === 'paid') {
-            return res.status(400).json({ success: false, message: 'Booking is not in a state to be paid (must be approved and pending payment).' });
-        }
-
-        // Logic for coupon (moved to paymentController createPayment for better separation)
-        // This controller only updates booking status. PaymentController handles payment record and coupon logic.
-
-        booking.status = 'confirmed';
-        booking.paymentStatus = 'paid';
-        await booking.save();
-
-        res.status(200).json({
-            success: true,
-            message: 'Booking status updated to paid and confirmed.', // Payment record creation handled separately
-            booking: booking
-        });
-
-    } catch (error) {
-        console.error('Error confirming payment for booking:', error.message);
-        if (error.code === 11000) {
-            return res.status(400).json({ success: false, message: 'Transaction ID already used. Please use a unique one.' });
-        }
-        if (error.name === 'ValidationError') {
-            const messages = Object.values(error.errors).map(val => val.message);
-            return res.status(400).json({ success: false, message: messages.join(', ') });
-        }
-        res.status(500).json({ success: false, message: 'Server error confirming payment.' });
-    }
+    return res.status(410).json({ success: false, message: 'This endpoint is deprecated. Please use the payment endpoint to confirm bookings.' });
 };
+*/
 
 exports.getBookingRequests = async (req, res) => {
     try {

@@ -34,8 +34,9 @@ exports.createPayment = async (req, res) => {
         let coupon = null;
         let discountAmount = 0;
         let finalAmount = booking.totalPrice;
+        let couponToUpdate = null;
 
-        // 2. Validate and apply coupon if provided
+        // 2. Validate coupon if provided (but do not increment usage yet)
         if (couponCode) {
             coupon = await Coupon.findOne({ code: couponCode.toUpperCase() });
 
@@ -54,10 +55,7 @@ exports.createPayment = async (req, res) => {
 
             discountAmount = (booking.totalPrice * coupon.discountPercentage) / 100;
             finalAmount = booking.totalPrice - discountAmount;
-
-            // Increment coupon usage count
-            coupon.usedCount += 1;
-            await coupon.save();
+            couponToUpdate = coupon; // Save for later update
         }
 
         // 3. Create the payment record
@@ -72,7 +70,13 @@ exports.createPayment = async (req, res) => {
             paymentMethod
         });
 
-        // 4. Update booking status to 'confirmed' and paymentStatus to 'paid'
+        // 4. Only now increment coupon usage if coupon was used
+        if (couponToUpdate) {
+            couponToUpdate.usedCount += 1;
+            await couponToUpdate.save();
+        }
+
+        // 5. Update booking status to 'confirmed' and paymentStatus to 'paid'
         booking.status = 'confirmed';
         booking.paymentStatus = 'paid';
         await booking.save();
@@ -83,11 +87,10 @@ exports.createPayment = async (req, res) => {
             data: payment,
             booking: booking
         });
-
     } catch (error) {
         console.error('Error creating payment:', error.message);
-        if (error.code === 11000) { // Duplicate key error (for transactionId)
-            return res.status(400).json({ success: false, message: 'Transaction ID already used or booking already paid.' });
+        if (error.code === 11000) { // Duplicate key error (for transactionId or booking)
+            return res.status(400).json({ success: false, message: 'Transaction ID or booking already paid.' });
         }
         if (error.name === 'ValidationError') {
             const messages = Object.values(error.errors).map(val => val.message);
