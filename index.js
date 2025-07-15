@@ -13,7 +13,6 @@ const couponRoutes = require('./routes/couponRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
 const adminRoutes = require('./routes/adminRoutes');
-const imageUploadRoutes = require('./routes/imageUploadRoutes');
 
 // Connect to database
 connectDB();
@@ -24,6 +23,7 @@ const PORT = process.env.PORT || 5000;
 // Middleware
 app.use(cors({
   origin: ['https://provat-club-booking-app.netlify.app'],
+  // origin: ['http://localhost:5173'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 }));
@@ -44,7 +44,6 @@ app.use('/api/coupons', couponRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/upload-image', imageUploadRoutes);
 
 // Centralized Error Handling Middleware
 app.use((err, req, res, next) => {
