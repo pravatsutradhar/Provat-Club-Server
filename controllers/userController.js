@@ -43,6 +43,37 @@ exports.getUserProfile = async (req, res) => {
     }
 };
 
+// @desc    Update current logged in user profile
+// @route   PUT /api/users/profile
+// @access  Private
+exports.updateUserProfile = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+        if (req.body.name) user.name = req.body.name;
+        if (req.body.image) user.image = req.body.image;
+        // Add more fields as needed
+        await user.save();
+        res.status(200).json({
+            success: true,
+            data: {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                image: user.image,
+                role: user.role,
+                registrationDate: user.registrationDate,
+                memberSince: user.memberSince
+            }
+        });
+    } catch (error) {
+        console.error('Error updating user profile:', error.message);
+        res.status(500).json({ success: false, message: 'Server error updating user profile.' });
+    }
+};
+
 // NEW: @desc Delete a user
 // @route   DELETE /api/users/:id
 // @access  Private (Admin)
